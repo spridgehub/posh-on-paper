@@ -900,3 +900,32 @@ table.rt td{vertical-align:middle}
 .shp-in,.shp-out{font:700 12px/1 var(--font-head);letter-spacing:.14em;text-transform:uppercase}
 .shp-in{color:var(--blue-ink)} .shp-out{color:var(--pale)}
 @media (max-width:600px){.shp-svg .sname{font-size:2.9px} .shp-svg .snum{font-size:2.9px} .shp-svg .sdot{r:3.1px}}
+
+/* match story: average positions + last-game overlay on the replay pitch */
+.st-modes{margin:4px 0 10px}
+.pitch-svg .pos-prev,.pitch-svg .pos-move,.pitch-svg .pos-now{display:none}
+.vis-pitch.m-pos .pos-now,.vis-pitch.m-cmp .pos-prev,.vis-pitch.m-cmp .pos-move{display:inline}
+.vis-pitch.m-pos .shot.on{opacity:.1;pointer-events:none}
+.vis-pitch.m-pos .shot.focus{animation:none}
+.pitch-svg .nline{fill:none;stroke:rgb(255 255 255/.5);stroke-width:.45}
+.pitch-svg .ndot{stroke:#fff;stroke-width:.4;cursor:pointer}
+.pitch-svg .ndot.u1{fill:var(--blue-deep)} .pitch-svg .ndot.u2{fill:var(--blue)} .pitch-svg .ndot.u3{fill:#7fb0ff}
+.pitch-svg .ndot.gk{fill:var(--deck-up)}
+.pitch-svg .ndot:hover,.pitch-svg .ndot:focus{stroke-width:.8;outline:none}
+.pitch-svg .nnum{font:700 2.7px var(--font-head);fill:#fff;pointer-events:none}
+.pitch-svg .nname{font:700 2.4px var(--font-head);fill:var(--ink-1);letter-spacing:.04em;text-transform:uppercase;pointer-events:none;
+  paint-order:stroke;stroke:var(--deck);stroke-width:.7px}
+.pitch-svg .pring{fill:rgb(201 209 222/.06);stroke:var(--pale);stroke-width:.35;stroke-dasharray:.7 .5}
+.pitch-svg .pline{fill:none;stroke:var(--pale);stroke-opacity:.45;stroke-width:.35;stroke-dasharray:1 .8}
+.pitch-svg .pname{font:700 2.1px var(--font-head);fill:var(--ink-3);letter-spacing:.04em;text-transform:uppercase}
+.pitch-svg .mv{stroke:#fff;stroke-opacity:.85;stroke-width:.4;stroke-linecap:round}
+.pitch-svg .mv.big{stroke-width:.55}
+.pitch-svg .mv.short{stroke-opacity:.8}
+.pitch-svg .mv-head{fill:#fff}
+.vis-pitch.m-cmp .pos-now .nline{stroke:rgb(255 255 255/.6)}
+.st-poscap{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--ink-3)}
+.st-poscap span{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 2px;vertical-align:-1px}
+.st-poscap .lg-now{background:var(--blue);border:1px solid #fff}
+.st-poscap .lg-prev{border:1px dashed var(--pale)}
+.st-poscap .lg-mv{width:14px;height:2px;border-radius:1px;background:#fff;vertical-align:2px}
+@media (max-width:600px){.pitch-svg .nname{font-size:3px} .pitch-svg .nnum{font-size:3.1px}}

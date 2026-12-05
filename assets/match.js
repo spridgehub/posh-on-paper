@@ -196,6 +196,111 @@
   });
   document.addEventListener('click', function () { tip.hidden = true; });
 
+  /* ---------------- average positions (+ last game overlay) on the story pitch ---------------- */
+  var SH = D.shape, modeBtns = document.querySelectorAll('[data-sm]');
+  if (SH && modeBtns.length) {
+    var cap = document.getElementById('st-poscap');
+    var defs = svg('defs', {}, P);
+    var mk = svg('marker', {id: 'mv-arrow', viewBox: '0 0 6 6', refX: 5, refY: 3, markerWidth: 3.2, markerHeight: 3.2,
+      orient: 'auto-start-reverse'}, defs);
+    svg('path', {d: 'M0,0 L6,3 L0,6 Z', class: 'mv-head'}, mk);
+    var gPrev = svg('g', {class: 'pos-prev'}, P), gMove = svg('g', {class: 'pos-move'}, P), gNow = svg('g', {class: 'pos-now'}, P);
+    // ease dots apart where two averages nearly coincide, so both stay readable
+    function spread(list, gap) {
+      var Q = list.map(function (q) { return {n: q.n, s: q.s, u: q.u, gk: q.gk, x: q.x, y: q.y, ox: q.x, oy: q.y}; });
+      for (var it = 0; it < 30; it++) { var moved = false;
+        for (var a = 0; a < Q.length; a++) for (var b = a + 1; b < Q.length; b++) {
+          var dx = Q[b].x - Q[a].x, dy = Q[b].y - Q[a].y, d = Math.sqrt(dx * dx + dy * dy) || .01;
+          if (d < gap) { var k = (gap - d) / 2, ux = dx / d, uy = dy / d;
+            Q[a].x -= ux * k; Q[a].y -= uy * k; Q[b].x += ux * k; Q[b].y += uy * k; moved = true; } }
+        if (!moved) break; }
+      return Q;
+    }
+    function unitLines(list, g, cls) {
+      var us = {};
+      list.forEach(function (q) { if (!q.gk) (us[q.u] = us[q.u] || []).push(q); });
+      Object.keys(us).forEach(function (u) {
+        var l = us[u].sort(function (a, b) { return a.y - b.y; });
+        if (l.length > 1) svg('polyline', {points: l.map(function (q) { return q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(' '), class: cls}, g);
+      });
+    }
+    var surname = function (n) { return (n || '').split(' ').slice(-1)[0]; };
+    var NOW = spread(SH.now, 6.4);
+    var PREV = SH.prev ? spread(SH.prev, 6.4) : [];
+    var prevBy = {}; PREV.forEach(function (q) { prevBy[q.n] = q; });
+    // last game: hollow rings + dashed lines, drawn underneath
+    unitLines(PREV, gPrev, 'pline');
+    PREV.forEach(function (q) {
+      svg('circle', {cx: q.x, cy: q.y, r: 2.7, class: 'pring'}, gPrev);
+      if (!NOW.some(function (n) { return n.n === q.n; }))  // not in this XI: name the player who was there
+        svg('text', {x: q.x, y: q.y + 5.6, class: 'pname', 'text-anchor': 'middle'}, gPrev).textContent = surname(q.n);
+    });
+    // movement: arrow from last game's spot to this game's, for players in both (raw averages, not eased)
+    SH.now.forEach(function (q) {
+      var o = prevBy[q.n]; if (!o) return;
+      var dx = q.x - o.ox, dy = q.y - o.oy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1.5) return;  // under ~1.5m is noise
+      var sx = o.ox + dx / d * 2.8, sy = o.oy + dy / d * 2.8, ex = q.x - dx / d * 3.3, ey = q.y - dy / d * 3.3;
+      if (d > 6.2) svg('line', {x1: sx, y1: sy, x2: ex, y2: ey, class: 'mv' + (d >= 5 ? ' big' : ''), 'marker-end': 'url(#mv-arrow)'}, gMove);
+      else svg('line', {x1: o.ox, y1: o.oy, x2: q.x, y2: q.y, class: 'mv short'}, gMove);
+    });
+    // this game: solid lines, numbered dots, surnames placed so labels don't collide
+    unitLines(NOW, gNow, 'nline');
+    var boxes = NOW.map(function (q) { return [q.x - 3, q.y - 3, q.x + 3, q.y + 3]; });
+    function clear(b) { return b[0] > -2 && b[2] < 107 && b[1] > -2 && b[3] < 70 && boxes.every(function (o) {
+      return b[2] < o[0] || o[2] < b[0] || b[3] < o[1] || o[3] < b[1]; }); }
+    NOW.forEach(function (q, i) {
+      var c = svg('circle', {cx: q.x, cy: q.y, r: 3, class: 'ndot u' + Math.min(q.u, 3) + (q.gk ? ' gk' : ''), tabindex: 0, 'data-p': i}, gNow);
+      svg('text', {x: q.x, y: q.y + 1.05, class: 'nnum', 'text-anchor': 'middle'}, gNow).textContent = q.s;
+      c.addEventListener('mouseenter', function () { posTip(i, c); });
+      c.addEventListener('focus', function () { posTip(i, c); });
+      c.addEventListener('click', function (e) { e.stopPropagation(); posTip(i, c); });
+      c.addEventListener('mouseleave', function () { tip.hidden = true; });
+      c.addEventListener('blur', function () { tip.hidden = true; });
+    });
+    NOW.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (q) {
+      var name = surname(q.n), w = name.length * 1.3 + .6, h = 2.8;
+      var opts = [[q.x, q.y + 6, 'middle'], [q.x, q.y - 4, 'middle'], [q.x + 3.8, q.y + 1, 'start'],
+                  [q.x - 3.8, q.y + 1, 'end'], [q.x, q.y + 9, 'middle'], [q.x, q.y - 7, 'middle']], pick = opts[0];
+      for (var i = 0; i < opts.length; i++) {
+        var o = opts[i], x0 = o[2] === 'middle' ? o[0] - w / 2 : o[2] === 'start' ? o[0] : o[0] - w;
+        var bx = [x0, o[1] - h + .4, x0 + w, o[1] + .4];
+        if (clear(bx)) { pick = o; boxes.push(bx); break; }
+      }
+      svg('text', {x: pick[0], y: pick[1], class: 'nname', 'text-anchor': pick[2]}, gNow).textContent = name;
+    });
+    function posTip(i, c) {
+      var q = SH.now[i], o = prevBy[q.n], line = Math.round(q.x) + 'm from Posh’s goal line';
+      var cmp = '';
+      if (o && pitch.classList.contains('m-cmp')) {
+        var dx = q.x - o.ox, dw = Math.abs(q.y - 34) - Math.abs(o.oy - 34), bits = [];
+        if (Math.abs(dx) >= 1) bits.push(Math.abs(dx).toFixed(1) + 'm ' + (dx > 0 ? 'higher' : 'deeper'));
+        if (Math.abs(dw) >= 1) bits.push(Math.abs(dw).toFixed(1) + 'm ' + (dw > 0 ? 'wider' : 'more central'));
+        cmp = '<span>' + (bits.length ? bits.join(', ') : 'Same spot') + ' than ' + SH.prevLabel.split(' · ')[0] + '</span>';
+      } else if (!o && SH.prev && pitch.classList.contains('m-cmp')) cmp = '<span>Not in the XI ' + SH.prevLabel.split(' · ')[0] + '</span>';
+      tip.innerHTML = '<b>' + q.n + '</b><span>Average position · ' + line + '</span>' + cmp;
+      var r = c.getBoundingClientRect(), pr = pitch.getBoundingClientRect();
+      tip.style.left = Math.min(Math.max(r.left - pr.left + r.width / 2, 90), pr.width - 90) + 'px';
+      tip.style.top = (r.top - pr.top) + 'px';
+      tip.hidden = false;
+    }
+    function setMode(k) {
+      modeBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sm') === k); });
+      pitch.classList.toggle('m-pos', k !== 'shots');
+      pitch.classList.toggle('m-cmp', k === 'cmp');
+      tip.hidden = true;
+      if (!cap) return;
+      cap.hidden = k === 'shots';
+      cap.innerHTML = k === 'cmp'
+        ? '<span class="lg-now"></span>This game <span class="lg-prev"></span>' + SH.prevLabel + ' <span class="lg-mv"></span>moved 1.5m+ &nbsp;·&nbsp; ' + (SH.moves || '')
+        : 'Where each starter (45+ minutes) averaged on the ball, Posh attacking right. Lines join each row of the formation. Tap a player for details.';
+      try { localStorage.setItem('pop-story-mode', k); } catch (e) {}
+    }
+    modeBtns.forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-sm')); }); });
+    var saved = null; try { saved = localStorage.getItem('pop-story-mode'); } catch (e) {}
+    if (saved && document.querySelector('[data-sm="' + saved + '"]')) setMode(saved);
+  }
+
   /* ---------------- stat bars: fill + count up when they scroll into view ---------------- */
   var stats = document.querySelector('.statgrid');
   if (stats && 'IntersectionObserver' in window && !reduce) {
