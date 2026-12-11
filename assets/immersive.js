@@ -19,14 +19,15 @@
 
   /* ---------------- particle portrait ---------------- */
   var host = document.getElementById('pp-hero');
-  if (host && !reduce && window.innerWidth > 900) {
+  if (host && !reduce) {
     fetch(host.getAttribute('data-src')).then(function (r) { return r.json(); }).then(function (S) { portrait(host, S); })
       .catch(function () {});
   }
   function portrait(host, S) {
     var cv = host.querySelector('canvas'), ctx = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2);
     var W, H, P = [], logo = [], mouse = {x: -1e4, y: -1e4}, running = false, t0 = performance.now();
-    var n = S.length / 3;
+    // phones get every other shot: half the dots, same picture, kinder to the battery
+    var narrow = window.innerWidth <= 900, stride = narrow ? 2 : 1, n = Math.floor(S.length / 3 / stride);
     // shot positions: [x*10, y*10, flags] — flags 1 = Posh shot, 2 = goal; x is in the shooting team's frame
     function size() {
       var r = host.getBoundingClientRect(); W = r.width; H = r.height;
@@ -52,7 +53,7 @@
       var blue = lp.filter(function (p) { return p[2]; }), white = lp.filter(function (p) { return !p[2]; });
       var bi = 0, wi = 0;
       for (var i = 0; i < n; i++) {
-        var x = S[3 * i] / 10, y = S[3 * i + 1] / 10, f = S[3 * i + 2], posh = f & 1, goal = f & 2;
+        var k3 = 3 * i * stride, x = S[k3] / 10, y = S[k3 + 1] / 10, f = S[k3 + 2], posh = f & 1, goal = f & 2;
         var pool = posh && blue.length ? blue : white, j = posh && blue.length ? (bi++ % blue.length) : (wi++ % white.length);
         var L = pool[(j * 7919) % pool.length];
         P.push({px: posh ? x : 105 - x, py: posh ? y : 68 - y, lx: L[0], ly: L[1], lb: L[2], posh: posh, goal: goal,
@@ -93,23 +94,29 @@
         var b2 = p.goal ? [255, 255, 255, 1] : p.posh ? [47, 123, 255, .9] : [201, 209, 222, .55];
         ctx.fillStyle = 'rgba(' + Math.round(a[0] + (b2[0] - a[0]) * m) + ',' + Math.round(a[1] + (b2[1] - a[1]) * m) + ',' +
           Math.round(a[2] + (b2[2] - a[2]) * m) + ',' + (a[3] + (b2[3] - a[3]) * m).toFixed(2) + ')';
-        var rr = p.goal ? 1.9 : 1.15;
+        var rr = (p.goal ? 1.9 : 1.15) * (narrow ? .9 : 1);
         ctx.fillRect(p.cx - rr, p.cy - rr, rr * 2, rr * 2);
       }
       host.querySelector('.pp-cap').classList.toggle('on', m > .6);
       requestAnimationFrame(frame);
     }
-    function start() { if (!running) { running = true; requestAnimationFrame(frame); } }
+    var seen = false;
+    // the story starts the first time the hero is on screen (on phones it sits below Season so far)
+    function start() { if (!seen) { seen = true; t0 = performance.now(); } if (!running) { running = true; requestAnimationFrame(frame); } }
     function stop() { running = false; }
-    size(); window.addEventListener('resize', size);
+    window.addEventListener('resize', size);
     sampleLogo(function (lp) {
       if (!lp.length) return;
-      build(lp); host.classList.add('live');
+      build(lp); host.classList.add('live'); size();  // the host only takes its height once it's live
       new IntersectionObserver(function (es) { es[0].isIntersecting ? start() : stop(); }).observe(host);
       document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
     });
     host.addEventListener('mousemove', function (e) { var r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
     host.addEventListener('mouseleave', function () { mouse.x = mouse.y = -1e4; });
+    // touch: a finger pushes the dots aside too, without stopping the page scrolling
+    host.addEventListener('touchmove', function (e) { var r = cv.getBoundingClientRect(), t = e.touches[0];
+      mouse.x = t.clientX - r.left; mouse.y = t.clientY - r.top; }, {passive: true});
+    host.addEventListener('touchend', function () { mouse.x = mouse.y = -1e4; }, {passive: true});
     // hovering early keeps the wordmark; the dots fall onto the pitch once you move on or scroll
     host.addEventListener('mouseenter', function () { if ((performance.now() - t0) < 4200) host.classList.add('hold'); });
     host.addEventListener('mouseleave', function () { host.classList.remove('hold'); t0 = Math.min(t0, performance.now() - 4200); });
@@ -151,7 +158,8 @@
   if (sp && !reduce) {
     var tiles = sp.querySelectorAll('.sp-tile'), T = tiles.length, track = sp.querySelector('.sp-track');
     sp.classList.add('live');
-    var STEP = 360 / 14, RISE = 34;  // 14 games per turn
+    var narrowS = window.innerWidth < 700;
+    var STEP = 360 / (narrowS ? 8 : 14), RISE = narrowS ? 46 : 34;  // games per turn: 14, or 8 on phones
     tiles.forEach(function (el, i) { el.style.setProperty('--a', (i * STEP) + 'deg'); el.style.setProperty('--y', (i * RISE) + 'px'); });
     var label = sp.querySelector('.sp-now');
     onScrollFrame(function () {
@@ -161,7 +169,8 @@
       var front = Math.round(k);
       tiles.forEach(function (el, i) {
         var d = Math.abs(i - k);
-        el.style.opacity = d > 9 ? 0 : clamp(1.1 - d / 9, .08, 1);
+        var far = narrowS ? 5 : 9;  // phones show about one turn, so the turn behind doesn't clutter
+        el.style.opacity = d > far ? 0 : clamp(1.1 - d / far, .08, 1);
         el.classList.toggle('front', i === front);
       });
       var f = tiles[front];

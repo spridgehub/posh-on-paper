@@ -979,7 +979,8 @@ table.rt td{vertical-align:middle}
 
 /* ---------- immersive layer (immersive.js); every effect falls back to the plain page ---------- */
 /* particle portrait: hero */
-.pp-hero{position:relative;height:540px}
+.pp-hero{position:relative}
+.pp-hero.live{height:540px}
 .pp-hero canvas{position:absolute;inset:0;display:none}
 .pp-hero.live canvas{display:block}
 .pp-hero.live .stack{display:none}
@@ -988,7 +989,8 @@ table.rt td{vertical-align:middle}
 .pp-cap b{color:var(--ink-1);font-variant-numeric:tabular-nums}
 .pp-hero.live .pp-cap.on{opacity:1;transform:none}
 .pp-hero:not(.live) .pp-cap{display:none}
-@media (max-width:900px){.pp-hero{height:auto}}
+@media (max-width:900px){.pp-hero.live{height:min(96vw,420px);margin-top:6px}
+  .pp-cap{font-size:12px;bottom:0}}
 
 /* exploded view: match pages */
 .xl-stage{position:relative}
@@ -1034,7 +1036,7 @@ table.rt td{vertical-align:middle}
 .sp-track{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
 .sp-tile{position:absolute;left:-90px;top:-68px;width:180px;height:136px;padding:12px 14px;border-radius:12px;
   display:flex;flex-direction:column;gap:2px;text-decoration:none;background:var(--deck);border:1px solid var(--line-strong);
-  transform:rotateY(var(--a)) translateZ(min(380px,40vw)) translateY(var(--y));backface-visibility:hidden;transition:border-color .2s,background .2s}
+  transform:rotateY(var(--a)) translateZ(var(--r,min(380px,40vw))) translateY(var(--y));backface-visibility:hidden;transition:border-color .2s,background .2s}
 .sp-tile > *{flex-shrink:0}
 .sp-tile b{font:700 18px/1.05 var(--font-head);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-d,.sp-m,.sp-x{font-size:11.5px;color:var(--ink-3)}
@@ -1042,7 +1044,7 @@ table.rt td{vertical-align:middle}
 .sp-tile.W{border-color:var(--blue)} .sp-tile.W .sp-s{color:var(--blue-ink)}
 .sp-tile.L .sp-s{color:var(--pale)}
 .sp-tile.front{background:var(--deck-up);box-shadow:0 0 0 1px var(--blue),0 18px 60px rgb(47 123 255/.25)}
-@media (max-width:700px){.sp-tile{width:146px;height:120px;left:-73px;top:-60px;padding:10px}.sp-tile b{font-size:15px}.sp-s{font-size:21px}}
+@media (max-width:700px){.sp-tile{--r:150px;width:118px;height:118px;left:-59px;top:-59px;padding:9px}.sp-d,.sp-m,.sp-x{font-size:10.5px}.sp-tile b{font-size:15px}.sp-s{font-size:21px}}
 
 /* liquid distortion: chart cards */
 img.liquid{filter:url(#liquid)}
