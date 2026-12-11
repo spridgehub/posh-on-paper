@@ -123,10 +123,14 @@
   }
 
   /* ---------------- exploded view ---------------- */
+  // Scroll in: the stack separates. Scroll on: if the top layer is the average positions, it rises and turns to
+  // face you at full size while the rest fade, so it ends as a flat, readable map (Ian, 11 Dec 2026).
   var stage = document.getElementById('xl-stage');
   if (stage && !reduce) {
     stage.classList.add('live');
     var layersEls = stage.querySelectorAll('.xl-layer'), N = layersEls.length;
+    var top = stage.querySelector('.xl-pos-top');
+    if (top) stage.classList.add('has-flat');
     var caps = document.createElement('div'); caps.className = 'xl-caps'; caps.setAttribute('aria-hidden', 'true');
     var capEls = [];
     layersEls.forEach(function (el) {
@@ -134,21 +138,31 @@
       var fc = el.querySelector('figcaption'); c.innerHTML = fc ? fc.innerHTML : '';
       caps.appendChild(c); capEls.push(c);
     });
-    stage.appendChild(caps);
+    var pin = stage.querySelector('.xl-pin') || stage;
+    pin.appendChild(caps);
     onScrollFrame(function () {
-      var r = stage.getBoundingClientRect(), vh = window.innerHeight;
-      // 0 while the stage enters, 1 at the middle of its scroll run, back towards 0.35 as it leaves
-      var p = clamp((vh - r.top) / (r.height + vh * .2), 0, 1);
-      var e = p < .55 ? ease(p / .55) : 1 - .55 * ease((p - .55) / .45);
-      var gap = Math.min(150, window.innerWidth * .14), st = stage.getBoundingClientRect();
+      // the stack is pinned (sticky) while the stage scrolls past; p runs 0 -> 1 over that pinned stretch
+      var r = stage.getBoundingClientRect(), vh = window.innerHeight, ph = pin.getBoundingClientRect().height;
+      var p = clamp((vh * .3 - r.top) / Math.max(r.height - ph + vh * .3 - 64, 1), 0, 1);
+      var sep = ease(clamp(p / .45, 0, 1));                   // 0 -> 1: layers pull apart
+      var flat = top ? ease(clamp((p - .5) / .35, 0, 1)) : 0; // 0 -> 1: positions layer faces you
+      if (!top && p > .55) sep = 1 - .55 * ease((p - .55) / .45);
+      var gap = Math.min(120, window.innerWidth * .14), st = pin.getBoundingClientRect(), grow = window.innerWidth < 700 ? .3 : .15;
       layersEls.forEach(function (el, i) {
-        var z = (i - (N - 1) / 2) * gap * e;
-        el.style.transform = 'translate3d(0,' + (-z * .9) + 'px,' + z + 'px)';
+        var z = (i - (N - 1) / 2) * gap * sep;
+        if (el === top) {
+          // undo the stage's rotateX(56) rotateZ(-30) progressively, and lift it clear of the others
+          el.style.transform = 'translate3d(0,' + (-z * .9 * (1 - flat)) + 'px,' + (z * (1 - flat) + 60 * flat) + 'px) rotateZ(' + (30 * flat) + 'deg) rotateX(' + (-56 * flat) + 'deg) scale(' + (1 + grow * flat) + ')';
+        } else {
+          el.style.transform = 'translate3d(0,' + (-z * .9) + 'px,' + z + 'px)';
+          el.style.opacity = 1 - .85 * flat;
+        }
       });
-      layersEls.forEach(function (el, i) {  // caption level with the middle of its layer once they've separated
+      stage.classList.toggle('flat', flat > .9);
+      layersEls.forEach(function (el, i) {  // captions level with their layers; they bow out as the map turns
         var b = el.getBoundingClientRect();
         capEls[i].style.top = (b.top + b.height / 2 - st.top) + 'px';
-        capEls[i].style.opacity = clamp(e * 1.8 - .5, 0, 1);
+        capEls[i].style.opacity = clamp(sep * 1.8 - .5, 0, 1) * (1 - flat);
       });
     });
   }

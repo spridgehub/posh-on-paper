@@ -1006,14 +1006,18 @@ table.rt td{vertical-align:middle}
 .xl-zt{font:700 3px var(--font-head);fill:#fff;opacity:.8}
 .xl-pos{fill:var(--blue);stroke:#fff;stroke-width:.35}
 .xl-num{font:700 2.2px var(--font-head);fill:#fff}
+.xl-pn{font:700 2.1px var(--font-head);fill:var(--ink-1);letter-spacing:.03em;text-transform:uppercase;paint-order:stroke;stroke:var(--deck);stroke-width:.6px}
 .xl-shot{fill:none;stroke-width:.4}
 .xl-shot.p{stroke:var(--blue);fill:rgb(47 123 255/.25)} .xl-shot.o{stroke:var(--pale);fill:rgb(201 209 222/.12)}
 .xl-goal{stroke:#fff;stroke-width:.5} .xl-goal.p{fill:var(--blue)} .xl-goal.o{fill:var(--pale)}
 .xl-gm{font:700 2.6px var(--font-head);fill:#fff}
-.xl-stage.live{height:calc(420px + var(--n) * 120px);perspective:1700px;perspective-origin:50% 30%}
-.xl-stage.live .xl-stack{display:block;position:absolute;left:50%;top:52%;width:min(640px,78vw);aspect-ratio:109/72;
+.xl-stage.live{height:calc(100vh + 480px)}
+.xl-stage.live.has-flat{height:calc(100vh + 700px)}
+.xl-stage.live .xl-pin{position:sticky;top:64px;height:calc(100vh - 64px);perspective:1700px;perspective-origin:50% 35%}
+.xl-stage.live .xl-stack{display:block;position:absolute;left:50%;top:56%;width:min(640px,78vw);aspect-ratio:109/72;
   transform:translate(-50%,-50%) rotateX(56deg) rotateZ(-30deg);transform-style:preserve-3d}
 .xl-stage.live .xl-layer{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.xl-stage.flat .xl-pos-top .xl-turf{fill:var(--deck);stroke:var(--blue)}
 .xl-stage.live .xl-turf{fill:rgb(11 22 41/.55)}
 .xl-stage.live .xl-layer:first-child .xl-turf{fill:var(--deck)}
 .xl-stage.live .xl-layer figcaption{display:none}
@@ -1022,7 +1026,7 @@ table.rt td{vertical-align:middle}
 .xl-cap{position:absolute;right:0;width:200px;opacity:0;transform:translateY(-50%);padding-left:14px;border-left:2px solid var(--blue)}
 .xl-cap b{display:block;font:700 14px/1.1 var(--font-head);letter-spacing:.08em;text-transform:uppercase}
 .xl-cap span{font-size:12px;color:var(--ink-3)}
-@media (max-width:700px){.xl-stage.live{height:calc(300px + var(--n) * 70px)}
+@media (max-width:700px){.xl-stage.live.has-flat{height:calc(100vh + 520px)}
   .xl-stage.live .xl-stack{width:70vw;left:44%}
   .xl-cap{width:96px;padding-left:8px} .xl-cap span{display:none}}
 
