@@ -2,7 +2,7 @@
    prefers-reduced-motion (the plain page underneath always works on its own):
      particle portrait  home hero: every shot charted, as dots that form the wordmark, then fall into place on a pitch
      exploded view      match pages: the pitch pulled apart into stacked layers as you scroll
-     spiral gallery     all matches: every game on a helix that turns as you scroll
+     spiral gallery     all matches: every game on a helix you drag, swipe or step through
      liquid distortion  chart cards: a short ripple when you hover a graphic */
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -154,28 +154,69 @@
   }
 
   /* ---------------- spiral gallery ---------------- */
+  // A fixed-height panel the page scrolls straight past (it used to take over the page scroll, which buried the
+  // filters and table under thousands of pixels: Ian, 11 Dec 2026). Turn it by dragging / swiping, the arrow
+  // buttons, the slider, or the arrow keys once it has focus.
   var sp = document.getElementById('spiral');
   if (sp && !reduce) {
     var tiles = sp.querySelectorAll('.sp-tile'), T = tiles.length, track = sp.querySelector('.sp-track');
+    var scene = sp.querySelector('.sp-scene'), slider = sp.querySelector('.sp-range'), label = sp.querySelector('.sp-now');
     sp.classList.add('live');
     var narrowS = window.innerWidth < 700;
     var STEP = 360 / (narrowS ? 8 : 14), RISE = narrowS ? 46 : 34;  // games per turn: 14, or 8 on phones
     tiles.forEach(function (el, i) { el.style.setProperty('--a', (i * STEP) + 'deg'); el.style.setProperty('--y', (i * RISE) + 'px'); });
-    var label = sp.querySelector('.sp-now');
-    onScrollFrame(function () {
-      var r = sp.getBoundingClientRect(), run = r.height - window.innerHeight;
-      var p = clamp(-r.top / Math.max(run, 1), 0, 1), k = p * (T - 1);   // newest game first: k=0 is the latest
+    var k = 0, goal = 0, anim = null, lastFront = -1;
+    if (slider) { slider.max = T - 1; slider.value = 0; }
+    function draw() {
       track.style.transform = 'translateY(' + (-k * RISE) + 'px) rotateY(' + (-k * STEP) + 'deg)';
-      var front = Math.round(k);
+      var front = Math.round(k), far = narrowS ? 5 : 9;
       tiles.forEach(function (el, i) {
         var d = Math.abs(i - k);
-        var far = narrowS ? 5 : 9;  // phones show about one turn, so the turn behind doesn't clutter
         el.style.opacity = d > far ? 0 : clamp(1.1 - d / far, .08, 1);
-        el.classList.toggle('front', i === front);
+        el.style.pointerEvents = d > 2.5 ? 'none' : '';
+        el.tabIndex = i === front ? 0 : -1;
       });
-      var f = tiles[front];
-      if (f && label) label.textContent = f.getAttribute('data-l');
+      if (front !== lastFront) {
+        if (tiles[lastFront]) tiles[lastFront].classList.remove('front');
+        tiles[front].classList.add('front'); lastFront = front;
+        if (label) label.textContent = tiles[front].getAttribute('data-l');
+        if (slider && document.activeElement !== slider) slider.value = front;
+      }
+    }
+    function go(target) {
+      goal = clamp(target, 0, T - 1);
+      if (anim) return;
+      (function step() {
+        k += (goal - k) * .16;
+        if (Math.abs(goal - k) < .002) k = goal;
+        draw();
+        anim = k === goal ? null : requestAnimationFrame(step);
+      })();
+    }
+    // drag / swipe: horizontal movement turns the spiral; a drag never counts as a tap on a tile
+    var startX = null, startK = 0, moved = false;
+    scene.addEventListener('pointerdown', function (e) { startX = e.clientX; startK = goal; moved = false; });
+    window.addEventListener('pointermove', function (e) {
+      if (startX === null) return;
+      var dx = e.clientX - startX;
+      if (Math.abs(dx) > 6) moved = true;
+      if (moved) go(startK - dx / (narrowS ? 60 : 90));
     });
+    window.addEventListener('pointerup', function () {
+      if (startX !== null && moved) go(Math.round(goal));
+      startX = null;
+    });
+    scene.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+    sp.querySelectorAll('[data-sp]').forEach(function (b) {
+      b.addEventListener('click', function () { go(Math.round(goal) + (+b.getAttribute('data-sp'))); });
+    });
+    if (slider) slider.addEventListener('input', function () { go(+slider.value); });
+    sp.addEventListener('keydown', function (e) {
+      if (e.target === slider) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); go(Math.round(goal) + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); go(Math.round(goal) - 1); }
+    });
+    draw();
   }
 
   /* ---------------- liquid distortion ---------------- */
