@@ -1088,3 +1088,20 @@ img.liquid{filter:url(#liquid)}
 .latest .side-charts{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:700px){.latest .side-charts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;
   scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}.latest .side-charts > *{scroll-snap-align:start}}
+
+/* shape watch: with the ball / defending (phases_ui.py) */
+.shp-svg .ph-third{stroke:var(--blue-ink);stroke-opacity:.6;stroke-width:.35;stroke-dasharray:1.2 1}
+.shp-svg .sdot.ph-up{fill:var(--deck);stroke:var(--pale);stroke-dasharray:.8 .6}
+.ph-bars{margin-top:16px}
+.ph-bars ul{list-style:none;margin:8px 0 0;padding:0}
+.ph-bars li{display:grid;grid-template-columns:minmax(120px,200px) 1fr 30px;gap:12px;align-items:center;padding:6px 0;font-size:14px;color:var(--ink-2)}
+.ph-bars i{height:8px;border-radius:2px;background:linear-gradient(90deg,var(--blue) var(--w),rgb(255 255 255/.06) var(--w))}
+.ph-bars b{font:700 17px/1 var(--font-head);text-align:right;color:var(--ink-1)}
+.ph-tbl{margin-top:16px;overflow-x:auto}
+.ph-tbl table{width:100%;min-width:820px;border-collapse:collapse;font-size:14px}
+.ph-tbl th,.ph-tbl td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ph-tbl thead th{font-weight:600;font-size:12px;color:var(--ink-3);white-space:normal;vertical-align:bottom;max-width:150px}
+.ph-tbl tbody tr:last-child > *{border-bottom:0}
+.ph-tbl tbody th{font-weight:600}.ph-tbl a{text-decoration:none}.ph-tbl small{color:var(--ink-3);font-weight:400}
+.ph-zoom .sdot{r:2.3px}.ph-zoom .snum{font-size:2px}.ph-zoom .sname{font-size:1.75px}
+@media (max-width:600px){.ph-zoom .sdot{r:2.5px}.ph-zoom .snum{font-size:2.3px}.ph-zoom .sname{font-size:2.2px}}
